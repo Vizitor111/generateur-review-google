@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur de lien d'avis Google</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0d13'/%3E%3Ccircle cx='9' cy='23' r='2.8' fill='%234285F4'/%3E%3Cpath d='M13 19A8 8 0 0 1 13 7' stroke='%23eef1f6' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M18 22A13 13 0 0 1 18 4' stroke='%23eef1f6' stroke-width='2.4' fill='none' stroke-linecap='round' opacity='.55'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0a0d13;
+    --surface:#131a28;
+    --surface-2:#1a2233;
+    --line:#262f42;
+    --line-soft:rgba(255,255,255,.08);
+    --text:#eef1f6;
+    --muted:#8d95a8;
+    --muted-2:#606a80;
+    --accent:#4285F4;
+    --accent-strong:#6aa1ff;
+    --accent-soft:rgba(66,133,244,.14);
+    --g-red:#EA4335;
+    --g-amber:#FBBC05;
+    --g-green:#34A853;
+    --ok:#5fd889;
+    --ok-soft:rgba(52,168,83,.14);
+    --warn:#f5b84e;
+    --warn-soft:rgba(251,188,5,.14);
+    --err:#f2685c;
+    --err-soft:rgba(234,67,53,.14);
+    --mono: "SF Mono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  }
+  *{box-sizing:border-box;}
+  html{background:var(--bg);}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--serif);
+    display:flex;
+    justify-content:center;
+    padding:64px 20px 100px;
+    line-height:1.5;
+    position:relative;
+    min-height:100vh;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity:.05;
+    mix-blend-mode:overlay;
+    pointer-events:none;
+    z-index:0;
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:
+      radial-gradient(ellipse 900px 560px at 12% -8%, rgba(66,133,244,.16), transparent 60%),
+      radial-gradient(ellipse 700px 560px at 105% 95%, rgba(66,133,244,.09), transparent 60%);
+    pointer-events:none;
+    z-index:0;
+  }
+  main{width:100%;max-width:580px;position:relative;z-index:1;}
+
+  .hero{
+    background:linear-gradient(160deg, #171f30 0%, #0f1420 100%);
+    border:1px solid var(--line-soft);
+    color:var(--text);
+    border-radius:20px;
+    padding:40px 34px 34px;
+    margin-bottom:38px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute;
+    width:420px;height:420px;
+    left:-150px;top:-170px;
+    background:radial-gradient(circle, rgba(66,133,244,.32), transparent 65%);
+    pointer-events:none;
+    z-index:0;
+  }
+  .hero > *{position:relative;z-index:1;}
+
+  .mark{width:56px;height:56px;display:block;margin-bottom:20px;}
+  .mark .m-dot{fill:var(--text);transform-box:fill-box;transform-origin:center;}
+  .mark .m-arc1,.mark .m-arc2{fill:none;stroke:var(--text);stroke-width:4;stroke-linecap:round;
+    transform-box:fill-box;transform-origin:center;}
+  .mark .m-arc2{opacity:.5;}
+  .mark .m-spark{transform-box:fill-box;transform-origin:center;}
+
+  @keyframes m-in{from{opacity:0;transform:scale(.5);}to{opacity:1;transform:scale(1);}}
+  @keyframes m-in-2{from{opacity:0;transform:scale(.5);}to{opacity:.5;transform:scale(1);}}
+  @keyframes dot-pop{from{opacity:0;transform:scale(0);}to{opacity:1;transform:scale(1);}}
+  .mark .m-dot{animation:m-in .35s ease-out both;}
+  .mark .m-arc1{animation:m-in .4s ease-out .08s both;}
+  .mark .m-arc2{animation:m-in-2 .4s ease-out .16s both;}
+  .mark .m-spark:nth-child(4){animation:dot-pop .3s ease-out .32s both;}
+  .mark .m-spark:nth-child(5){animation:dot-pop .3s ease-out .40s both;}
+  .mark .m-spark:nth-child(6){animation:dot-pop .3s ease-out .48s both;}
+  .mark .m-spark:nth-child(7){animation:dot-pop .3s ease-out .56s both;}
+  @media (prefers-reduced-motion: reduce){
+    .mark *{animation:none !important;}
+    .mark .m-arc2{opacity:.5;}
+  }
+
+  .hero h1{
+    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    font-weight:800;
+    font-size:clamp(30px,7.5vw,44px);
+    line-height:.98;
+    letter-spacing:-.01em;
+    margin:0;
+    color:var(--text);
+  }
+  .hero h1 .line2{display:block;color:var(--accent-strong);}
+  .hero .tagline{
+    font-family:var(--serif);
+    font-size:15.5px;
+    color:var(--muted);
+    margin:16px 0 16px;
+    max-width:36ch;
+  }
+  .hero .stars{
+    color:var(--g-amber);
+    font-size:15px;
+    letter-spacing:4px;
+  }
+  .sub{
+    font-size:15px;
+    color:var(--muted);
+    margin:0 0 36px;
+    max-width:48ch;
+  }
+  label{
+    display:block;
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  textarea{
+    width:100%;
+    font-family:var(--mono);
+    font-size:14px;
+    padding:14px 16px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:var(--surface-2);
+    resize:vertical;
+    min-height:84px;
+    color:var(--text);
+  }
+  textarea::placeholder{color:var(--muted-2);}
+  textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .row{margin-bottom:22px;}
+  button.generate{
+    font-family:var(--mono);
+    font-size:13px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    padding:13px 24px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  button.generate:hover{background:var(--accent-strong);}
+  button.generate:active{transform:translateY(1px);}
+  button.generate:disabled{background:var(--surface-2);color:var(--muted);cursor:progress;}
+  button.generate:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px;}
+
+  .result{
+    margin-top:32px;
+    border-top:1px solid var(--line);
+    padding-top:28px;
+    display:none;
+  }
+  .result.show{display:block;}
+
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.04em;
+    padding:6px 11px;
+    border-radius:20px;
+    margin-bottom:16px;
+  }
+  .badge.ok{background:var(--ok-soft);color:var(--ok);}
+  .badge.fallback{background:var(--warn-soft);color:var(--warn);}
+  .badge.err{background:var(--err-soft);color:var(--err);}
+  .badge.loading{background:rgba(255,255,255,.06);color:var(--muted);animation:pulse-op 1.1s ease-in-out infinite;}
+  @media (prefers-reduced-motion: reduce){.badge.loading{animation:none;}}
+  @keyframes pulse-op{0%,100%{opacity:1;}50%{opacity:.5;}}
+  .badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
+
+  .linkbox{display:flex;gap:8px;align-items:stretch;}
+  .linkbox input{
+    flex:1;
+    font-family:var(--mono);
+    font-size:13px;
+    padding:12px 14px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:var(--surface-2);
+    color:var(--text);
+    min-width:0;
+  }
+  .copybtn{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    white-space:nowrap;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:0 16px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  .copybtn:hover{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .copybtn.copied{background:var(--ok);border-color:var(--ok);color:#0a0d13;}
+  .copybtn:focus-visible, button.generate:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px;}
+
+  .note{font-size:14px;color:var(--muted);margin-top:16px;max-width:52ch;}
+  .note strong{color:var(--text);font-weight:600;}
+
+  .howto{
+    margin-top:10px;
+    padding:14px 16px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:13.5px;
+    color:var(--muted);
+  }
+  .howto ol{margin:6px 0 0;padding-left:18px;}
+  .howto li{margin-bottom:4px;}
+  .howto code{background:var(--surface-2);color:var(--text);padding:1px 5px;border-radius:3px;font-size:12.5px;}
+
+  details.security{
+    margin-top:44px;
+    border-top:1px solid var(--line);
+    padding-top:18px;
+  }
+  details.security summary{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color:var(--warn);
+    cursor:pointer;
+    user-select:none;
+  }
+  details.security summary:focus-visible{outline:2px solid var(--accent-strong);outline-offset:3px;}
+  details.security p{font-size:13.5px;color:var(--muted);max-width:56ch;}
+  details.security code{background:var(--surface-2);color:var(--text);padding:1px 5px;border-radius:3px;font-size:12px;}
+
+  footer{
+    margin-top:24px;
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--muted-2);
+    letter-spacing:.02em;
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+      <circle class="m-dot" cx="16" cy="48" r="4"/>
+      <path class="m-arc1" d="M24 40A14 14 0 0 1 24 16"/>
+      <path class="m-arc2" d="M32 46A21 21 0 0 1 32 10"/>
+      <circle class="m-spark" cx="45" cy="13" r="3.6" style="fill:var(--g-blue,#4285F4)"/>
+      <circle class="m-spark" cx="53" cy="21" r="3.6" style="fill:var(--g-red)"/>
+      <circle class="m-spark" cx="57" cy="31" r="3.6" style="fill:var(--g-amber)"/>
+      <circle class="m-spark" cx="53" cy="41" r="3.6" style="fill:var(--g-green)"/>
+    </svg>
+    <h1>CARTE NFC<span class="line2">AVIS GOOGLE</span></h1>
+    <p class="tagline">Le client tape sa carte, la fenêtre d'avis Google s'ouvre.</p>
+    <div class="stars" aria-hidden="true">★★★★★</div>
+  </section>
+
+  <p class="sub">Colle un lien Google Maps du commerce. L'outil cherche le meilleur identifiant possible — au besoin via l'API Google Places — et te donne un lien prêt à programmer sur la puce NFC.</p>
+
+  <div class="row">
+    <label for="input-url">Lien Google Maps</label>
+    <textarea id="input-url" placeholder="https://www.google.com/maps/place/..."></textarea>
+  </div>
+
+  <button class="generate" id="go">Générer le lien</button>
+
+  <div class="result" id="result">
+    <div id="badge"></div>
+    <div class="linkbox">
+      <input type="text" id="output-link" readonly>
+      <button class="copybtn" id="copy">Copier</button>
+    </div>
+    <div class="note" id="note"></div>
+    <div class="howto" id="howto" style="display:none;"></div>
+  </div>
+
+  <details class="security">
+    <summary>À propos de la clé API utilisée ici</summary>
+    <p>Cette page appelle l'API Google Places (New) directement depuis ton navigateur pour retrouver l'identifiant exact d'un commerce quand le lien collé n'en contient pas déjà un. La clé est visible dans le code source de cette page — c'est inévitable pour un outil sans serveur. Restreins-la dans <code>Google Cloud Console → Identifiants</code> : limite les API autorisées (Places API New + Maps JavaScript API) et fixe un plafond de quota. Chaque recherche ne demande que l'identifiant du lieu (champ <code>id</code> seul), ce qui reste dans le quota gratuit mensuel de Google pour ce type d'appel.</p>
+  </details>
+
+  <footer>Recherche via l'API Google Places — aucune autre donnée envoyée ailleurs.</footer>
+</main>
+
+<script>
+(g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
+  key: "AIzaSyDtDVZV03lFnE8q01gGICbO7nYIwBdN0II",
+  v: "weekly",
+});
+
+let placesLibPromise = null;
+function getPlacesLib(){
+  if(!placesLibPromise) placesLibPromise = google.maps.importLibrary("places");
+  return placesLibPromise;
+}
+
+function extractHexCidFromData(url){
+  const m = url.match(/!1s0x[0-9a-fA-F]+:0x([0-9a-fA-F]+)/);
+  if(!m) return null;
+  try{ return BigInt("0x" + m[1]).toString(10); }catch(e){ return null; }
+}
+
+function findPlaceId(url){
+  const chij = url.match(/(ChIJ[A-Za-z0-9_-]{10,})/);
+  if(chij) return chij[1];
+  const pid = url.match(/[?&]placeid=([^&\s]+)/i);
+  if(pid) return decodeURIComponent(pid[1]);
+  return null;
+}
+
+function findCid(url){
+  const q = url.match(/[?&]cid=(\d+)/);
+  if(q) return q[1];
+  return extractHexCidFromData(url);
+}
+
+function extractName(url){
+  const m = url.match(/\/maps\/place\/([^\/@]+)/);
+  if(!m) return null;
+  try{ return decodeURIComponent(m[1].replace(/\+/g, " ")); }catch(e){ return null; }
+}
+
+function extractLatLng(url){
+  const m = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if(!m) return null;
+  return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
+}
+
+function isShortLink(url){
+  return /maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs/i.test(url);
+}
+
+function setBadge(type, label){
+  const el = document.getElementById("badge");
+  el.className = "badge " + type;
+  el.innerHTML = '<span class="dot"></span>' + label;
+}
+
+async function searchViaPlacesApi(name, coords){
+  const { Place } = await getPlacesLib();
+  const request = { textQuery: name, fields: ["id"], maxResultCount: 1 };
+  if(coords) request.locationBias = { center: coords, radius: 3000 };
+  const { places } = await Place.searchByText(request);
+  if(places && places.length > 0) return places[0].id;
+  return null;
+}
+
+document.getElementById("go").addEventListener("click", async function(){
+  const raw = document.getElementById("input-url").value.trim();
+  const result = document.getElementById("result");
+  const output = document.getElementById("output-link");
+  const note = document.getElementById("note");
+  const howto = document.getElementById("howto");
+  const goBtn = document.getElementById("go");
+  howto.style.display = "none";
+  howto.innerHTML = "";
+  result.classList.add("show");
+
+  if(!raw){
+    setBadge("err", "Aucun lien collé");
+    output.value = "";
+    note.textContent = "Colle d'abord un lien Google Maps dans le champ ci-dessus.";
+    return;
+  }
+
+  if(isShortLink(raw)){
+    setBadge("err", "Lien raccourci détecté");
+    output.value = "";
+    note.innerHTML = "Ce type de lien (<strong>maps.app.goo.gl</strong>) ne peut pas être lu directement par une page web sans serveur. Ouvre-le une fois dans ton navigateur, laisse-le rediriger, puis copie l'URL complète qui s'affiche dans la barre d'adresse — et recolle-la ici.";
+    return;
+  }
+
+  const directId = findPlaceId(raw);
+  if(directId){
+    output.value = "https://search.google.com/local/writereview?placeid=" + directId;
+    setBadge("ok", "Lien direct — trouvé dans l'URL");
+    note.innerHTML = "Ce lien ouvre directement la fenêtre <strong>« Rédiger un avis »</strong>. C'est celui-là qu'il faut programmer sur la puce NFC.";
+    return;
+  }
+
+  const name = extractName(raw);
+  if(name){
+    setBadge("loading", "Recherche via l'API…");
+    output.value = "";
+    note.textContent = "";
+    goBtn.disabled = true;
+    goBtn.textContent = "Recherche…";
+    try{
+      const foundId = await searchViaPlacesApi(name, extractLatLng(raw));
+      if(foundId){
+        output.value = "https://search.google.com/local/writereview?placeid=" + foundId;
+        setBadge("ok", "Lien direct — vérifié via l'API");
+        note.innerHTML = "Ce lien ouvre directement la fenêtre <strong>« Rédiger un avis »</strong>. C'est celui-là qu'il faut programmer sur la puce NFC.";
+        goBtn.disabled = false;
+        goBtn.textContent = "Générer le lien";
+        return;
+      }
+    }catch(err){
+      console.error(err);
+    }
+    goBtn.disabled = false;
+    goBtn.textContent = "Générer le lien";
+  }
+
+  const cid = findCid(raw);
+  if(cid){
+    output.value = "https://maps.google.com/?cid=" + cid;
+    setBadge("fallback", "Lien de secours vers la fiche");
+    note.innerHTML = "Ce lien ouvre la fiche du commerce, mais pas directement la fenêtre d'avis — le client devra taper une fois sur « Avis » puis « Rédiger un avis ». Pour un lien parfait à la place :";
+    howto.style.display = "block";
+    howto.innerHTML = "<ol>" +
+      "<li>Cherche le commerce sur Google Maps</li>" +
+      "<li>Ouvre l'onglet <strong>Avis</strong>, puis clique sur <strong>Rédiger un avis</strong></li>" +
+      "<li>Copie l'URL affichée dans la barre d'adresse (elle commence par <code>search.google.com/local/writereview</code>)</li>" +
+      "<li>Recolle-la dans cet outil</li>" +
+      "</ol>";
+    return;
+  }
+
+  setBadge("err", "Identifiant introuvable");
+  output.value = "";
+  note.innerHTML = "Aucun identifiant reconnaissable dans ce lien, et la recherche via l'API n'a rien trouvé. Vérifie que c'est bien l'URL complète copiée depuis la barre d'adresse, ou utilise la méthode « Rédiger un avis » décrite plus haut.";
+});
+
+document.getElementById("copy").addEventListener("click", function(){
+  const output = document.getElementById("output-link");
+  if(!output.value) return;
+  navigator.clipboard.writeText(output.value).then(function(){
+    const btn = document.getElementById("copy");
+    const original = btn.textContent;
+    btn.textContent = "Copié";
+    btn.classList.add("copied");
+    setTimeout(function(){
+      btn.textContent = original;
+      btn.classList.remove("copied");
+    }, 1500);
+  });
+});
+
+document.getElementById("input-url").addEventListener("keydown", function(e){
+  if(e.key === "Enter" && !e.shiftKey){
+    e.preventDefault();
+    document.getElementById("go").click();
+  }
+});
+</script>
+</body>
+</html>
